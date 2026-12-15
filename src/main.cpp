@@ -32,5 +32,164 @@ int main() {
         return 1;
     }
     
-   
+    std::wstring titulos[5] = {
+        L"¿Qué algoritmo de colocación quieres usar?", L"Tamaño de la memoria", L"Cuanto del sistema", L"Tamaño de un proceso (KB)", L"¿Cuánto cuanto puede necesitar un proceso?"};
+
+    sf::FloatRect botonPrimer({240, 220}, {240, 100});
+    sf::FloatRect botonPeor({520, 220}, {240, 100});
+    sf::FloatRect boton1MB({110, 220}, {220, 100});
+    sf::FloatRect boton4MB({390, 220}, {220, 100});
+    sf::FloatRect boton8MB({670, 220}, {220, 100});
+    sf::FloatRect botonContinuar({400, 340}, {200, 50});
+    sf::FloatRect botonAtras({40, 440}, {140, 45});
+
+    Config cfg;
+    int pregunta = 0;      
+    std::wstring escrito;  
+    std::wstring error;
+    bool terminado = false;
+
+    while (ventana.isOpen()) {
+        bool confirmar = false;   
+        bool regresar = false;    
+
+        while (const std::optional evento = ventana.pollEvent()) {
+            if (evento->is<sf::Event::Closed>()) {
+                ventana.close();
+            }
+
+            // Numeros del teclado
+            if (const auto* letra = evento->getIf<sf::Event::TextEntered>()) {
+                if (pregunta >= 2 && letra->unicode >= '0' && letra->unicode <= '9' && escrito.size() < 5) {
+                    escrito += static_cast<wchar_t>(letra->unicode);
+                }
+            }
+
+            // Teclas especiales
+            if (const auto* tecla = evento->getIf<sf::Event::KeyPressed>()) {
+                if (tecla->scancode == sf::Keyboard::Scancode::Backspace && !escrito.empty()) {
+                    escrito.pop_back();
+                }
+                if (tecla->scancode == sf::Keyboard::Scancode::Enter ||
+                    tecla->scancode == sf::Keyboard::Scancode::NumpadEnter) {
+                    confirmar = true;
+                }
+                if (tecla->scancode == sf::Keyboard::Scancode::Escape) {
+                    regresar = true;
+                }
+            }
+
+            // Clics del mouse
+            if (const auto* clic = evento->getIf<sf::Event::MouseButtonPressed>()) {
+                if (clic->button != sf::Mouse::Button::Left) {
+                    continue;
+                }
+                sf::Vector2f mouse(clic->position);
+
+                if (botonAtras.contains(mouse)) {
+                    regresar = true;
+                } else if (pregunta == 0) {
+                    if (botonPrimer.contains(mouse)) {
+                        cfg.algoritmo = PRIMER_AJUSTE;
+                        pregunta = 1;
+                    } else if (botonPeor.contains(mouse)) {
+                        cfg.algoritmo = PEOR_AJUSTE;
+                        pregunta = 1;
+                    }
+                } else if (pregunta == 1) {
+                    if (boton1MB.contains(mouse)) {
+                        cfg.memoriaKB = 1024;
+                        pregunta = 2;
+                    } else if (boton4MB.contains(mouse)) {
+                        cfg.memoriaKB = 4096;
+                        pregunta = 2;
+                    } else if (boton8MB.contains(mouse)) {
+                        cfg.memoriaKB = 8192;
+                        pregunta = 2;
+                    }
+                } else if (botonContinuar.contains(mouse)) {
+                    confirmar = true;
+                }
+            }
+        }
+
+        if (regresar && pregunta > 0) {
+            pregunta--;
+            escrito = L"";
+            error = L"";
+        }
+
+        int maximo = 100;
+        if (pregunta == 3) {
+            maximo = cfg.memoriaKB;
+        }
+
+        if (confirmar && pregunta >= 2) { //guardo el número que se escribe
+            int valor = 0;
+            if (!escrito.empty()) {
+                valor = std::stoi(escrito);
+            }
+
+            if (valor < 1 || valor > maximo) {
+                error = L"Valor no válido";
+            } else {
+                if (pregunta == 2) {
+                    cfg.quantum = valor;
+                } else if (pregunta == 3) {
+                    cfg.maxTam = valor;
+                } else {
+                    cfg.maxCuanto = valor;
+                    terminado = true;
+                    ventana.close();
+                }
+                pregunta++;
+                escrito = L"";
+                error = L"";
+            }
+        }
+
+        if (!ventana.isOpen()) {
+            break;
+        }
+
+        // Dibujar la pantalla
+        ventana.clear(sf::Color::White);
+        dibujarTexto(ventana, fuente, L"Pregunta " + std::to_wstring(pregunta + 1) + L" de 5",
+                     20, sf::Color::Black, 500, 60);
+        dibujarTexto(ventana, fuente, titulos[pregunta], 32, sf::Color::Black, 500, 130);
+
+        if (pregunta == 0) {
+            dibujarBoton(ventana, fuente, botonPrimer, L"Primer ajuste");
+            dibujarBoton(ventana, fuente, botonPeor, L"Peor ajuste");
+        } else if (pregunta == 1) {
+            dibujarBoton(ventana, fuente, boton1MB, L"1 MB");
+            dibujarBoton(ventana, fuente, boton4MB, L"4 MB");
+            dibujarBoton(ventana, fuente, boton8MB, L"8 MB");
+        } else {
+            int limite = (pregunta == 3) ? cfg.memoriaKB : 100;
+            dibujarTexto(ventana, fuente, L"Escribe un número del 1 al " + std::to_wstring(limite),
+                         18, sf::Color::Black, 500, 185);
+
+            sf::RectangleShape cuadro({260, 60});
+            cuadro.setPosition({370, 220});
+            cuadro.setOutlineColor(sf::Color::Black);
+            cuadro.setOutlineThickness(2);
+            ventana.draw(cuadro);
+
+            dibujarTexto(ventana, fuente, escrito, 30, sf::Color::Black, 500, 250);
+            dibujarTexto(ventana, fuente, error, 18, sf::Color::Red, 500, 310);
+            dibujarBoton(ventana, fuente, botonContinuar, L"Continuar");
+        }
+
+        if (pregunta > 0) {
+            dibujarBoton(ventana, fuente, botonAtras, L"Atrás");
+        }
+
+        ventana.display();
+    }
+
+    if (terminado) {
+        // Aqui se llama a la simulacion usando cfg
+        std::cout << "Configuracion lista\n";
+    }
 }
