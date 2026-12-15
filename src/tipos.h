@@ -2,6 +2,7 @@
 #define TIPOS_H
 
 #include <deque>
+#include <vector>
 
 // Aqui van las funciones que todos usamos.
 const int PRIMER_AJUSTE = 1;
@@ -38,6 +39,7 @@ bool colocarProceso(const Bloque& p, int alg);   // false si no cabe
 void descargarProceso(int id);                   // libera y condensa huecos
 void imprimirMemoria();                          // imprime [id,tam,cuanto][...]
 int  memoriaOcupadaKB();                         // KB ocupados por procesos
+const std::vector<Bloque>& memoriaBloques();     // para la interfaz
 
 void mostrarEntrada(const Bloque& p);
 void mostrarEspera(const Bloque& p);
