@@ -22,6 +22,37 @@ void dibujarBoton(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zon
     dibujarTexto(ventana, fuente, texto, 24, sf::Color(249,245,235),zona.position.x + zona.size.x / 2, zona.position.y + zona.size.y / 2);
 }
 
+void dibujarMemoria(sf::RenderWindow& ventana,sf::Font& fuente, int totalKB){  //dibuja el rectangulo de la memoria y hace una regla de tres para buscar el balor de b.tam.
+    float x = 30, y = 150, ancho = 940, alto = 120;
+    for (const Bloque& b : memoriaBloques()){
+        float w = ancho * b.tam / totalKB;
+
+        sf::RectangleShape r({w, alto});
+        r.setPosition({x, y});
+        //r.setFillColor(sf::Color(234, 84, 85));
+        sf::Color color(232, 224, 204);                    // hueco para beige
+        if (b.id != 0) {
+            if (b.id % 2 == 0) color = sf::Color(1, 43, 91);   // id par para azul
+            else color = sf::Color(234, 84, 85);             // id impar para rojo
+        }
+        r.setFillColor(color);
+        r.setOutlineThickness(-2);
+        r.setOutlineColor(sf::Color::Black);
+        ventana.draw(r);
+        if (w >= 70) {
+            std::string nombre = "Libre";
+            if (b.id != 0) nombre = "P" + std::to_string(b.id);
+
+            sf::Text t(fuente, nombre + "\n" + std::to_string(b.tam) + " KB", 18);
+            t.setPosition({x + 8, y + 35});
+            t.setFillColor(b.id == 0 ? sf::Color::Black : sf::Color::White);
+            ventana.draw(t);
+        }
+
+        x += w;
+    }
+}
+
 int main() {
     sf::RenderWindow ventana(sf::VideoMode({1000, 520}), L"Simulador S.O. - Configuración");
     ventana.setFramerateLimit(60);
@@ -113,7 +144,7 @@ int main() {
             }
         }
 
-        if (regresar && pregunta > 0) {
+        if (regresar && pregunta > 0 && !terminado) {
             pregunta--;
             escrito = L"";
             error = L"";
@@ -123,8 +154,8 @@ int main() {
         if (pregunta == 3) {
             maximo = cfg.memoriaKB;
         }
-
-        if (confirmar && pregunta >= 2) { //guardo el número que se escribe
+//(esto lo cambio para que el programa no detecte clicks despues de ya haber contestado)
+        if (confirmar && pregunta >= 2 && !terminado) { //guardo el número que se escribe
             int valor = 0;
             if (!escrito.empty()) {
                 valor = std::stoi(escrito);
@@ -154,6 +185,27 @@ int main() {
 
         // Dibujar la pantalla
         ventana.clear(sf::Color::White);
+        if (terminado) {
+            if (reloj.getElapsedTime().asMilliseconds() >= cfg.velMs) {
+                reloj.restart();
+                ciclo++;
+
+                if (colocarProceso(pendiente, cfg.algoritmo)) {
+                    pendiente.cicloEntrada = ciclo;
+                    rrAgregar(pendiente);
+                    pendiente = genProceso(cfg, siguienteId++, ciclo);
+                }
+
+                int tiempo = 0;
+                rrAtender(cfg.quantum, ciclo, tiempo);
+            }
+
+            dibujarTexto(ventana, fuente, L"Memoria", 28, sf::Color::Black, 500, 80);
+            dibujarMemoria(ventana, fuente, cfg.memoriaKB);
+            ventana.display();
+            continue;
+        }
+        
         dibujarTexto(ventana, fuente, L"Pregunta " + std::to_wstring(pregunta + 1) + L" de 5",
                      20, sf::Color::Black, 500, 60);
         dibujarTexto(ventana, fuente, titulos[pregunta], 32, sf::Color::Black, 500, 130);
@@ -187,9 +239,5 @@ int main() {
 
         ventana.display();
     }
-
-    if (terminado) {
-        // aqui se llama a la simulacion usando cfg
-        std::cout << "Configuracion lista\n";
-    }
+    //Pasé el if (Terminado) despues de ventana.clear(sf::Color::White);
 }
