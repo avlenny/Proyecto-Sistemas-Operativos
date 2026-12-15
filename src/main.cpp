@@ -31,6 +31,6 @@ int main() {
         std::cout << "Error al cargar la fuente \n";
         return 1;
     }
-
+    
    
 }
