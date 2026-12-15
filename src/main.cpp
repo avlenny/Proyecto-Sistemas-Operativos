@@ -75,7 +75,10 @@ int main() {
     sf::FloatRect botonAtras({40, 440}, {140, 45});
 
     Config cfg;
-    int pregunta = 0;      
+    int ciclo = 0, siguienteId = 1;
+    int pregunta = 0;
+    Bloque pendiente{};
+    sf::Clock reloj;   
     std::wstring escrito;  
     std::wstring error;
     bool terminado = false;
@@ -171,7 +174,11 @@ int main() {
                 } else {
                     cfg.maxCuanto = valor;
                     terminado = true;
-                    ventana.close();
+                    //ventana.close();
+                    iniciarMemoria(cfg.memoriaKB); //esto es la memoria vacia del tamano que puse
+                    rrLimpiar();
+                    pendiente = genProceso(cfg, siguienteId++, 0);
+                    reloj.restart();
                 }
                 pregunta++;
                 escrito = L"";
