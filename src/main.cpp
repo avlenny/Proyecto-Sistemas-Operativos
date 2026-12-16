@@ -36,6 +36,7 @@ void dibujarBoton(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zon
     dibujarTexto(ventana, fuente, texto, 24, sf::Color(249,245,235),zona.position.x + zona.size.x / 2, zona.position.y + zona.size.y / 2);
 }
 
+// Recuadro con borde y título. Lo usan los 5 paneles de la simulación.
 void dibujarPanel(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona,
                   std::wstring titulo, sf::Color relleno, bool centrado = false) {
     sf::RectangleShape caja(zona.size);
@@ -56,13 +57,14 @@ void dibujarPanel(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zon
     ventana.draw(t);
 }
 
-void dibujarMemoria(sf::RenderWindow& ventana,sf::Font& fuente, int totalKB) {
+void dibujarMemoria(sf::RenderWindow& ventana,sf::Font& fuente, int totalKB){  //dibuja el rectangulo de la memoria y hace una regla de tres para buscar el balor de b.tam.
     float x = 30, y = 80, ancho = 940, alto = 110;
     for (const Bloque& b : memoriaBloques()){
         float w = ancho * b.tam / totalKB;
 
         sf::RectangleShape r({w, alto});
         r.setPosition({x, y});
+        //r.setFillColor(sf::Color(234, 84, 85));
         sf::Color color = Paleta::Hueco;                   // hueco rosado
         if (b.id != 0) {
             if (b.id % 2 == 0) color = sf::Color(1, 43, 91);   // id par para azul
@@ -87,7 +89,11 @@ void dibujarMemoria(sf::RenderWindow& ventana,sf::Font& fuente, int totalKB) {
 
 }
 
-void dibujarLleno(sf::RenderTarget& t, const sf::Font& fuente, const sf::Texture& gato, sf::FloatRect r, const std::wstring& detalle = L"") {
+// Banner "LLENO!!" con el gatito. Se muestra cuando el proceso pendiente no cabe en memoria.
+// (Basado en bannerLleno.cpp, que nos pasaron; lo integramos en main.cpp)
+void dibujarLleno(sf::RenderTarget& t, const sf::Font& fuente, const sf::Texture& gato,
+                  sf::FloatRect r, const std::wstring& detalle = L"") {
+    // barra coral con borde azul hacia adentro
     sf::RectangleShape barra(r.size);
     barra.setPosition(r.position);
     barra.setFillColor(Paleta::Coral);
@@ -95,6 +101,7 @@ void dibujarLleno(sf::RenderTarget& t, const sf::Font& fuente, const sf::Texture
     barra.setOutlineThickness(-4.f);
     t.draw(barra);
 
+    // el título va centrado, o un poco arriba si hay texto de detalle debajo
     const float yTitulo = r.position.y + r.size.y * (detalle.empty() ? 0.5f : 0.40f);
     const unsigned tam = static_cast<unsigned>(r.size.y * 0.41f);
 
@@ -102,10 +109,12 @@ void dibujarLleno(sf::RenderTarget& t, const sf::Font& fuente, const sf::Texture
     titulo.setFillColor(Paleta::Marino);
     const sf::FloatRect caja = titulo.getLocalBounds();
 
+    // el gato se agranda con números enteros para que los píxeles se vean nítidos
     const sf::Vector2u n = gato.getSize();
     const float escala = n.y ? std::max(1.f, std::round(r.size.y * 0.52f / n.y)) : 0.f;
     const float anchoGato = n.x * escala, separacion = anchoGato > 0.f ? 14.f : 0.f;
 
+    // texto y gato se centran juntos en la barra
     const float x = r.position.x + r.size.x / 2.f - (caja.size.x + separacion + anchoGato) / 2.f;
     titulo.setOrigin({caja.position.x, tam * 0.66f});
     titulo.setPosition({x, yTitulo});
@@ -129,6 +138,7 @@ void dibujarLleno(sf::RenderTarget& t, const sf::Font& fuente, const sf::Texture
     }
 }
 
+// escribe texto con su esquina de arriba a la izquierda en (x, y)
 void escribir(sf::RenderWindow& ventana, sf::Font& fuente, std::wstring texto, int tam, sf::Color color, float x, float y) {
     sf::Text t(fuente, texto, tam);
     t.setFillColor(color);
@@ -136,13 +146,14 @@ void escribir(sf::RenderWindow& ventana, sf::Font& fuente, std::wstring texto, i
     ventana.draw(t);
 }
 
+// 63.4 en vez de 63.400000
 std::wstring decimal(double v) {
     std::wostringstream s;
     s << std::fixed << std::setprecision(1) << v;
     return s.str();
 }
 
-// Panel de la cola RR
+// Panel "Cola Round Robin": una tarjeta por proceso, la primera (la siguiente en atenderse) en naranja
 void dibujarCola(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona) {
     const auto& cola = rrLista();
     const float ancho = 140, alto = 80, hueco = 12;
@@ -153,7 +164,7 @@ void dibujarCola(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona
 
         sf::RectangleShape carta({ancho, alto});
         carta.setPosition({x, y});
-        carta.setFillColor(i == 0 ? Paleta::Naranja : Paleta::Crema);
+        carta.setFillColor(i == 0 ? Paleta::Hueco : Paleta::Crema);
         carta.setOutlineThickness(-3);
         carta.setOutlineColor(Paleta::Marino);
         ventana.draw(carta);
@@ -161,6 +172,7 @@ void dibujarCola(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona
         escribir(ventana, fuente, L"P" + std::to_wstring(p.id) + L" - " + std::to_wstring(p.tam) + L" KB",
                  16, Paleta::Marino, x + 10, y + 8);
 
+        // una marquita por cada unidad de cuanto que le queda (máximo 10)
         for (int k = 0; k < std::min(p.cuanto, 10); k++) {
             sf::RectangleShape marca({4, 16});
             marca.setPosition({x + 12 + k * 12, y + 44});
@@ -170,6 +182,7 @@ void dibujarCola(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona
     }
 }
 
+// Panel "En ejecución", parte de arriba: el proceso atendido y su cuanto antes -> después
 void dibujarEjecucion(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona,
                       bool hayEjec, const Bloque& p, int antes, int despues) {
     sf::RectangleShape carta({zona.size.x - 40, 120});
@@ -190,6 +203,7 @@ void dibujarEjecucion(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect
              24, Paleta::Coral, x, y + 65);
 }
 
+// Panel "En ejecución", parte de abajo: 4 estadísticas, nombre a la izquierda y valor a la derecha
 void dibujarEstadisticas(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona,
                          int ciclo, int terminados, double ocupacion, double atencion) {
     const std::wstring filas[4][2] = {
@@ -198,7 +212,7 @@ void dibujarEstadisticas(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatR
         {L"Ocupación promedio", decimal(ocupacion) + L" %"},
         {L"Atención media", decimal(atencion) + L" ciclos"}};
     for (int i = 0; i < 4; i++) {
-        const float y = zona.position.y + 190 + i * 30;
+        const float y = zona.position.y + 60 + i * 30;
         escribir(ventana, fuente, filas[i][0], 18, Paleta::Pizarra, zona.position.x + 24, y);
 
         sf::Text valor(fuente, filas[i][1], 18);
@@ -208,6 +222,29 @@ void dibujarEstadisticas(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatR
     }
 }
 
+// Texto fijo que ocupa el lugar de las estadísticas mientras la simulación corre
+void dibujarInstrucciones(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona) {
+    const float x = zona.position.x + 24, y = zona.position.y + 200;
+    escribir(ventana, fuente, L"Con Esc se para la simulación", 20, Paleta::Marino, x, y);
+    escribir(ventana, fuente, L"y para ir más rápido o lento", 20, Paleta::Marino, x, y + 32);
+    escribir(ventana, fuente, L"se usa + o -", 20, Paleta::Marino, x, y + 64);
+}
+
+// Cuadro con las estadísticas finales, aparte. Solo se dibuja cuando la simulación está detenida
+void dibujarResumen(sf::RenderWindow& ventana, sf::Font& fuente,
+                    int ciclo, int terminados, double ocupacion, double atencion) {
+    sf::RectangleShape velo({1000, 760});              // capa azul semitransparente sobre todo
+    velo.setFillColor(sf::Color(1, 43, 91, 110));
+    ventana.draw(velo);
+
+    sf::FloatRect zona({250, 250}, {500, 250});
+    dibujarPanel(ventana, fuente, zona, L"Simulación detenida", Paleta::Crema, true);
+    dibujarEstadisticas(ventana, fuente, zona, ciclo, terminados, ocupacion, atencion);
+    escribir(ventana, fuente, L"Cierra la ventana para salir", 16, Paleta::Pizarra,
+             zona.position.x + 24, zona.position.y + 205);
+}
+
+// Paneles "Entra" y "Descarga": la misma tarjeta con datos distintos
 void dibujarTarjeta(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona,
                     bool hay, const Bloque& p, std::wstring detalle) {
     sf::RectangleShape carta({220, 80});
@@ -261,6 +298,7 @@ int main() {
     std::wstring escrito;  
     std::wstring error;
     bool terminado = false;
+    bool detenida = false;     // NUEVO: true cuando se paró con Esc
     bool noCupo = false;
     sf::Clock relojLleno;
     sf::Texture gato;
@@ -268,16 +306,17 @@ int main() {
         std::cout << "No se encontro assets/img/lleno.png\n";
     }
 
-    int terminados = 0;
-    long long sumaAtencion = 0;
-    double sumaOcupacion = 0;
-    bool hayEjec = false;
-    Bloque enEjec{};
-    int cuantoAntes = 0, cuantoDespues = 0;
+    // datos para los paneles de la simulación
+    int terminados = 0;                // procesos que ya acabaron
+    long long sumaAtencion = 0;        // suma de los ciclos que tardó cada terminado
+    double sumaOcupacion = 0;          // suma del % de memoria ocupada de cada ciclo
+    bool hayEjec = false;              // ¿ya se atendió alguno?
+    Bloque enEjec{};                   // el proceso que se atendió en este ciclo
+    int cuantoAntes = 0, cuantoDespues = 0;   // para mostrar "cuanto: 6 -> 3"
     bool hayEntra = false;
-    Bloque entro{};
+    Bloque entro{};                    // el último que entró a la memoria
     bool hayDesc = false;
-    Bloque salio{};
+    Bloque salio{};                    // el último que terminó y se descargó
 
     while (ventana.isOpen()) {
         bool confirmar = false;   
@@ -293,6 +332,12 @@ int main() {
                 if (pregunta >= 2 && letra->unicode >= '0' && letra->unicode <= '9' && escrito.size() < 5) {
                     escrito += static_cast<wchar_t>(letra->unicode);
                 }
+                if (terminado && !detenida) {                          // NUEVO
+                    if (letra->unicode == '+')
+                        cfg.velMs = std::max(100, cfg.velMs - 100);    // menos ms por ciclo = más rápido
+                    if (letra->unicode == '-')
+                        cfg.velMs = std::min(5000, cfg.velMs + 100);   // más ms por ciclo = más lento
+                }
             }
 
             // Teclas especiales
@@ -306,6 +351,7 @@ int main() {
                 }
                 if (tecla->scancode == sf::Keyboard::Scancode::Escape) {
                     regresar = true;
+                    if (terminado) detenida = true;
                 }
             }
 
@@ -354,7 +400,8 @@ int main() {
         if (pregunta == 3) {
             maximo = cfg.memoriaKB;
         }
-        
+
+        //if (confirmar && pregunta >= 2) { //guardo el número que se escribe
         if (confirmar && pregunta >= 2 && !terminado) {
             int valor = 0;
             if (!escrito.empty()) {
@@ -373,10 +420,13 @@ int main() {
                     terminado = true;
                     ventana.create(sf::VideoMode({1000, 760}), L"Simulador S.O.");
                     ventana.setFramerateLimit(60);
-                    iniciarMemoria(cfg.memoriaKB);
+                    //ventana.close();
+                    //cambie este para que la bentana no se cerrara y la sigamos usando para mostrar la memoria
+                    iniciarMemoria(cfg.memoriaKB); //esto es la memoria vacia del tamano que puse
                     rrLimpiar();
                     pendiente = genProceso(cfg, siguienteId++, 0);
                     reloj.restart();
+                    //prepara la simulacion
                 }
                 pregunta++;
                 escrito = L"";
@@ -391,23 +441,25 @@ int main() {
         // Dibujar la pantalla
         ventana.clear(terminado ? Paleta::Crema : sf::Color::White);
         if (terminado) {
-                if (reloj.getElapsedTime().asMilliseconds() >= cfg.velMs) {
+                if (!detenida && reloj.getElapsedTime().asMilliseconds() >= cfg.velMs) {
                 reloj.restart();
                 ciclo++;
-                hayEntra = false;  hayDesc = false;   // los paneles muestran solo lo de este ciclo
+                hayEntra = false;  hayDesc = false;   // los paneles muestran solo lo de ESTE ciclo
 
                 if (colocarProceso(pendiente, cfg.algoritmo)) {
                     noCupo = false;
                     pendiente.cicloEntrada = ciclo;
                     rrAgregar(pendiente);
-                    entro = pendiente;
-                    hayEntra = true;
+                    entro = pendiente;               // NUEVO: recordar quién entró
+                    hayEntra = true;                 // NUEVO
                     pendiente = genProceso(cfg, siguienteId++, ciclo);
                 } else {
                     if (!noCupo) relojLleno.restart();
                     noCupo = true;
                 }
 
+                // NUEVO: guardar quién se va a atender ANTES de llamar a rrAtender,
+                // porque rrAtender lo saca del frente de la cola
                 if (!rrLista().empty()) {
                     enEjec = rrLista().front();
                     hayEjec = true;
@@ -418,13 +470,13 @@ int main() {
                 }
 
                 int tiempo = 0;
-                if (rrAtender(cfg.quantum, ciclo, tiempo)) {
-                    terminados++;
+                if (rrAtender(cfg.quantum, ciclo, tiempo)) {   // CAMBIADO: ahora sí usamos el resultado
+                    terminados++;                              // true = el proceso terminó
                     sumaAtencion += tiempo;
                     salio = enEjec;
                     hayDesc = true;
                 }
-                sumaOcupacion += memoriaOcupadaKB() * 100.0 / cfg.memoriaKB;
+                sumaOcupacion += memoriaOcupadaKB() * 100.0 / cfg.memoriaKB;   // NUEVO
                 }
 
             dibujarPanel(ventana, fuente, panelMemoria, L"Memoria (" + std::to_wstring(cfg.memoriaKB) + L" KB)", Paleta::CremaOscuro, true);
@@ -446,10 +498,12 @@ int main() {
 
             dibujarCola(ventana, fuente, panelRR);
             dibujarEjecucion(ventana, fuente, panelEjec, hayEjec, enEjec, cuantoAntes, cuantoDespues);
-            dibujarEstadisticas(ventana, fuente, panelEjec, ciclo, terminados, ciclo > 0 ? sumaOcupacion / ciclo : 0.0, terminados > 0 ? (double)sumaAtencion / terminados : 0.0);                 
+            dibujarInstrucciones(ventana, fuente, panelEjec);                 
             dibujarTarjeta(ventana, fuente, panelEntra, hayEntra, entro, L"Cuanto: " + std::to_wstring(entro.cuanto));
             dibujarTarjeta(ventana, fuente, panelDesc, hayDesc, salio, L"memoria liberada");
-
+            if (detenida){
+                dibujarResumen(ventana, fuente, ciclo, terminados, ciclo > 0 ? sumaOcupacion / ciclo : 0.0, terminados > 0 ? (double)sumaAtencion / terminados : 0.0);
+            }
             ventana.display();
             continue;
         }
