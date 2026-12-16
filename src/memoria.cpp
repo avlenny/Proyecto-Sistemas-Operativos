@@ -76,3 +76,5 @@ void imprimirMemoria() { //imprime los bloques en el formato [id,tam,cuanto]
     }
     std::cout << "\n";
 }
+
+const std::vector<Bloque>& memoriaBloques() { return memoria; }
