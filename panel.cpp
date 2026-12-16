@@ -10,12 +10,12 @@ const float BORDE = 4.f;
 
 
 struct Diseno {
-    sf::FloatRect superior;   // caja grande de arriba
-    sf::FloatRect banner;     // barra "LLENO!!"
-    sf::FloatRect cola;       // franja inferior de la caja grande
-    sf::FloatRect ejecucion;  // abajo a la izquierda
-    sf::FloatRect entrada;    // abajo a la derecha, arriba
-    sf::FloatRect descarga;   // abajo a la derecha, abajo
+    sf::FloatRect superior;   
+    sf::FloatRect banner;     
+    sf::FloatRect cola;       
+    sf::FloatRect ejecucion;  
+    sf::FloatRect entrada;    
+    sf::FloatRect descarga;   
 };
 
 Diseno disenar(sf::FloatRect a) {
