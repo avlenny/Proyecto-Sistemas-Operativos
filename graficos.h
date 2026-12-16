@@ -1,8 +1,7 @@
 #ifndef GRAFICOS_H
 #define GRAFICOS_H
 
-// Utilidades de dibujo compartidas por main.cpp, dibujarMemoria y dibujarPanel.
-// Son las mismas funciones de main.cpp, sin "static", para poder usarlas desde varios .cpp.
+
 
 #include <SFML/Graphics.hpp>
 #include <string>
