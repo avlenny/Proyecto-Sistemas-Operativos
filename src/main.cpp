@@ -2,7 +2,21 @@
 #include <iostream>
 #include <optional>
 #include <string>
+#include <algorithm>
+#include <cmath>
+#include <sstream>
+#include <iomanip>
 #include "tipos.h"
+
+namespace Paleta {
+    const sf::Color Crema(249, 245, 234);
+    const sf::Color CremaOscuro(247, 221, 212);
+    const sf::Color Hueco(247, 196, 188);
+    const sf::Color Coral(234, 84, 85);
+    const sf::Color Naranja(239, 123, 62);
+    const sf::Color Pizarra(44, 64, 89);
+    const sf::Color Marino(1, 43, 91);
+}
 
 void dibujarTexto(sf::RenderWindow& ventana, sf::Font& fuente, std::wstring texto, int tam, sf::Color color, float x, float y) {
     sf::Text t(fuente, texto, tam);
@@ -22,15 +36,34 @@ void dibujarBoton(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zon
     dibujarTexto(ventana, fuente, texto, 24, sf::Color(249,245,235),zona.position.x + zona.size.x / 2, zona.position.y + zona.size.y / 2);
 }
 
-void dibujarMemoria(sf::RenderWindow& ventana,sf::Font& fuente, int totalKB){  //dibuja el rectangulo de la memoria y hace una regla de tres para buscar el balor de b.tam.
-    float x = 30, y = 150, ancho = 940, alto = 120;
+void dibujarPanel(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona,
+                  std::wstring titulo, sf::Color relleno, bool centrado = false) {
+    sf::RectangleShape caja(zona.size);
+    caja.setPosition(zona.position);
+    caja.setFillColor(relleno);
+    caja.setOutlineThickness(-4);
+    caja.setOutlineColor(Paleta::Marino);
+    ventana.draw(caja);
+
+    sf::Text t(fuente, titulo, 24);
+    t.setFillColor(Paleta::Marino);
+    if (centrado) {
+        t.setOrigin({t.getLocalBounds().size.x / 2.f, 0.f});
+        t.setPosition({zona.position.x + zona.size.x / 2.f, zona.position.y + 8});
+    } else {
+        t.setPosition({zona.position.x + 16, zona.position.y + 8});
+    }
+    ventana.draw(t);
+}
+
+void dibujarMemoria(sf::RenderWindow& ventana,sf::Font& fuente, int totalKB) {
+    float x = 30, y = 80, ancho = 940, alto = 110;
     for (const Bloque& b : memoriaBloques()){
         float w = ancho * b.tam / totalKB;
 
         sf::RectangleShape r({w, alto});
         r.setPosition({x, y});
-        //r.setFillColor(sf::Color(234, 84, 85));
-        sf::Color color(232, 224, 204);                    // hueco para beige
+        sf::Color color = Paleta::Hueco;                   // hueco rosado
         if (b.id != 0) {
             if (b.id % 2 == 0) color = sf::Color(1, 43, 91);   // id par para azul
             else color = sf::Color(234, 84, 85);             // id impar para rojo
@@ -51,6 +84,147 @@ void dibujarMemoria(sf::RenderWindow& ventana,sf::Font& fuente, int totalKB){  /
 
         x += w;
     }
+
+}
+
+void dibujarLleno(sf::RenderTarget& t, const sf::Font& fuente, const sf::Texture& gato, sf::FloatRect r, const std::wstring& detalle = L"") {
+    sf::RectangleShape barra(r.size);
+    barra.setPosition(r.position);
+    barra.setFillColor(Paleta::Coral);
+    barra.setOutlineColor(Paleta::Marino);
+    barra.setOutlineThickness(-4.f);
+    t.draw(barra);
+
+    const float yTitulo = r.position.y + r.size.y * (detalle.empty() ? 0.5f : 0.40f);
+    const unsigned tam = static_cast<unsigned>(r.size.y * 0.41f);
+
+    sf::Text titulo(fuente, L"LLENO!!", tam);
+    titulo.setFillColor(Paleta::Marino);
+    const sf::FloatRect caja = titulo.getLocalBounds();
+
+    const sf::Vector2u n = gato.getSize();
+    const float escala = n.y ? std::max(1.f, std::round(r.size.y * 0.52f / n.y)) : 0.f;
+    const float anchoGato = n.x * escala, separacion = anchoGato > 0.f ? 14.f : 0.f;
+
+    const float x = r.position.x + r.size.x / 2.f - (caja.size.x + separacion + anchoGato) / 2.f;
+    titulo.setOrigin({caja.position.x, tam * 0.66f});
+    titulo.setPosition({x, yTitulo});
+    t.draw(titulo);
+
+    if (anchoGato > 0.f) {
+        sf::Sprite sprite(gato);
+        sprite.setScale({escala, escala});
+        sprite.setPosition({x + caja.size.x + separacion, yTitulo - n.y * escala / 2.f});
+        t.draw(sprite);
+    }
+
+    if (!detalle.empty()) {
+        const unsigned tamDetalle = static_cast<unsigned>(r.size.y * 0.16f);
+        sf::Text sub(fuente, detalle, tamDetalle);
+        sub.setFillColor(Paleta::Marino);
+        const sf::FloatRect b = sub.getLocalBounds();
+        sub.setOrigin({b.position.x + b.size.x / 2.f, tamDetalle * 0.66f});
+        sub.setPosition({r.position.x + r.size.x / 2.f, r.position.y + r.size.y * 0.79f});
+        t.draw(sub);
+    }
+}
+
+void escribir(sf::RenderWindow& ventana, sf::Font& fuente, std::wstring texto, int tam, sf::Color color, float x, float y) {
+    sf::Text t(fuente, texto, tam);
+    t.setFillColor(color);
+    t.setPosition({x, y});
+    ventana.draw(t);
+}
+
+std::wstring decimal(double v) {
+    std::wostringstream s;
+    s << std::fixed << std::setprecision(1) << v;
+    return s.str();
+}
+
+// Panel de la cola RR
+void dibujarCola(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona) {
+    const auto& cola = rrLista();
+    const float ancho = 140, alto = 80, hueco = 12;
+    for (std::size_t i = 0; i < cola.size() && i < 6; i++) {
+        const Bloque& p = cola[i];
+        const float x = zona.position.x + 16 + i * (ancho + hueco);
+        const float y = zona.position.y + 50;
+
+        sf::RectangleShape carta({ancho, alto});
+        carta.setPosition({x, y});
+        carta.setFillColor(i == 0 ? Paleta::Naranja : Paleta::Crema);
+        carta.setOutlineThickness(-3);
+        carta.setOutlineColor(Paleta::Marino);
+        ventana.draw(carta);
+
+        escribir(ventana, fuente, L"P" + std::to_wstring(p.id) + L" - " + std::to_wstring(p.tam) + L" KB",
+                 16, Paleta::Marino, x + 10, y + 8);
+
+        for (int k = 0; k < std::min(p.cuanto, 10); k++) {
+            sf::RectangleShape marca({4, 16});
+            marca.setPosition({x + 12 + k * 12, y + 44});
+            marca.setFillColor(Paleta::Coral);
+            ventana.draw(marca);
+        }
+    }
+}
+
+void dibujarEjecucion(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona,
+                      bool hayEjec, const Bloque& p, int antes, int despues) {
+    sf::RectangleShape carta({zona.size.x - 40, 120});
+    carta.setPosition({zona.position.x + 20, zona.position.y + 50});
+    carta.setFillColor(Paleta::Crema);
+    carta.setOutlineThickness(-3);
+    carta.setOutlineColor(Paleta::Marino);
+    ventana.draw(carta);
+
+    const float x = zona.position.x + 40, y = zona.position.y + 50;
+    if (!hayEjec) {
+        escribir(ventana, fuente, L"Esperando procesos...", 20, Paleta::Pizarra, x, y + 45);
+        return;
+    }
+    escribir(ventana, fuente, L"Proceso " + std::to_wstring(p.id) + L" - " + std::to_wstring(p.tam) + L" KB",
+             26, Paleta::Marino, x, y + 18);
+    escribir(ventana, fuente, L"Cuanto: " + std::to_wstring(antes) + L" -> " + std::to_wstring(despues),
+             24, Paleta::Coral, x, y + 65);
+}
+
+void dibujarEstadisticas(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona,
+                         int ciclo, int terminados, double ocupacion, double atencion) {
+    const std::wstring filas[4][2] = {
+        {L"Ciclo", std::to_wstring(ciclo)},
+        {L"Procesos terminados", std::to_wstring(terminados)},
+        {L"Ocupación promedio", decimal(ocupacion) + L" %"},
+        {L"Atención media", decimal(atencion) + L" ciclos"}};
+    for (int i = 0; i < 4; i++) {
+        const float y = zona.position.y + 190 + i * 30;
+        escribir(ventana, fuente, filas[i][0], 18, Paleta::Pizarra, zona.position.x + 24, y);
+
+        sf::Text valor(fuente, filas[i][1], 18);
+        valor.setFillColor(Paleta::Marino);
+        valor.setPosition({zona.position.x + zona.size.x - 24 - valor.getLocalBounds().size.x, y});
+        ventana.draw(valor);
+    }
+}
+
+void dibujarTarjeta(sf::RenderWindow& ventana, sf::Font& fuente, sf::FloatRect zona,
+                    bool hay, const Bloque& p, std::wstring detalle) {
+    sf::RectangleShape carta({220, 80});
+    carta.setPosition({zona.position.x + 130, zona.position.y + 55});
+    carta.setFillColor(Paleta::CremaOscuro);
+    carta.setOutlineThickness(-3);
+    carta.setOutlineColor(Paleta::Marino);
+    ventana.draw(carta);
+
+    const float x = zona.position.x + 145, y = zona.position.y + 55;
+    if (!hay) {
+        escribir(ventana, fuente, L"Nada en este ciclo", 16, Paleta::Pizarra, x, y + 28);
+        return;
+    }
+    escribir(ventana, fuente, L"P" + std::to_wstring(p.id) + L" - " + std::to_wstring(p.tam) + L" KB",
+             22, Paleta::Marino, x, y + 10);
+    escribir(ventana, fuente, detalle, 16, Paleta::Pizarra, x, y + 46);
 }
 
 int main() {
@@ -73,6 +247,11 @@ int main() {
     sf::FloatRect boton8MB({670, 220}, {220, 100});
     sf::FloatRect botonContinuar({400, 340}, {200, 50});
     sf::FloatRect botonAtras({40, 440}, {140, 45});
+    sf::FloatRect panelMemoria({20, 20},   {960, 220});
+    sf::FloatRect panelRR     ({20, 250},  {960, 150});
+    sf::FloatRect panelEjec   ({20, 410},  {470, 330});
+    sf::FloatRect panelEntra  ({500, 410}, {480, 160});
+    sf::FloatRect panelDesc   ({500, 580}, {480, 160});
 
     Config cfg;
     int ciclo = 0, siguienteId = 1;
@@ -82,6 +261,23 @@ int main() {
     std::wstring escrito;  
     std::wstring error;
     bool terminado = false;
+    bool noCupo = false;
+    sf::Clock relojLleno;
+    sf::Texture gato;
+    if (!gato.loadFromFile("assets/img/lleno.png")) {
+        std::cout << "No se encontro assets/img/lleno.png\n";
+    }
+
+    int terminados = 0;
+    long long sumaAtencion = 0;
+    double sumaOcupacion = 0;
+    bool hayEjec = false;
+    Bloque enEjec{};
+    int cuantoAntes = 0, cuantoDespues = 0;
+    bool hayEntra = false;
+    Bloque entro{};
+    bool hayDesc = false;
+    Bloque salio{};
 
     while (ventana.isOpen()) {
         bool confirmar = false;   
@@ -147,6 +343,7 @@ int main() {
             }
         }
 
+        //if (regresar && pregunta > 0) { esto lo cambio para que el programa no detecte clicks despues de ya haber contestado
         if (regresar && pregunta > 0 && !terminado) {
             pregunta--;
             escrito = L"";
@@ -157,8 +354,8 @@ int main() {
         if (pregunta == 3) {
             maximo = cfg.memoriaKB;
         }
-//(esto lo cambio para que el programa no detecte clicks despues de ya haber contestado)
-        if (confirmar && pregunta >= 2 && !terminado) { //guardo el número que se escribe
+        
+        if (confirmar && pregunta >= 2 && !terminado) {
             int valor = 0;
             if (!escrito.empty()) {
                 valor = std::stoi(escrito);
@@ -174,8 +371,9 @@ int main() {
                 } else {
                     cfg.maxCuanto = valor;
                     terminado = true;
-                    //ventana.close();
-                    iniciarMemoria(cfg.memoriaKB); //esto es la memoria vacia del tamano que puse
+                    ventana.create(sf::VideoMode({1000, 760}), L"Simulador S.O.");
+                    ventana.setFramerateLimit(60);
+                    iniciarMemoria(cfg.memoriaKB);
                     rrLimpiar();
                     pendiente = genProceso(cfg, siguienteId++, 0);
                     reloj.restart();
@@ -191,28 +389,71 @@ int main() {
         }
 
         // Dibujar la pantalla
-        ventana.clear(sf::Color::White);
+        ventana.clear(terminado ? Paleta::Crema : sf::Color::White);
         if (terminado) {
-            if (reloj.getElapsedTime().asMilliseconds() >= cfg.velMs) {
+                if (reloj.getElapsedTime().asMilliseconds() >= cfg.velMs) {
                 reloj.restart();
                 ciclo++;
+                hayEntra = false;  hayDesc = false;   // los paneles muestran solo lo de este ciclo
 
                 if (colocarProceso(pendiente, cfg.algoritmo)) {
+                    noCupo = false;
                     pendiente.cicloEntrada = ciclo;
                     rrAgregar(pendiente);
+                    entro = pendiente;
+                    hayEntra = true;
                     pendiente = genProceso(cfg, siguienteId++, ciclo);
+                } else {
+                    if (!noCupo) relojLleno.restart();
+                    noCupo = true;
+                }
+
+                if (!rrLista().empty()) {
+                    enEjec = rrLista().front();
+                    hayEjec = true;
+                    cuantoAntes = enEjec.cuanto;
+                    cuantoDespues = cuantoAntes - std::min(cfg.quantum, cuantoAntes);
+                } else {
+                    hayEjec = false;
                 }
 
                 int tiempo = 0;
-                rrAtender(cfg.quantum, ciclo, tiempo);
+                if (rrAtender(cfg.quantum, ciclo, tiempo)) {
+                    terminados++;
+                    sumaAtencion += tiempo;
+                    salio = enEjec;
+                    hayDesc = true;
+                }
+                sumaOcupacion += memoriaOcupadaKB() * 100.0 / cfg.memoriaKB;
+                }
+
+            dibujarPanel(ventana, fuente, panelMemoria, L"Memoria (" + std::to_wstring(cfg.memoriaKB) + L" KB)", Paleta::CremaOscuro, true);
+            dibujarPanel(ventana, fuente, panelRR,      L"Cola Round Robin (" + std::to_wstring(rrLista().size()) + L")", Paleta::CremaOscuro);
+            dibujarPanel(ventana, fuente, panelEjec,    L"En ejecución",      Paleta::CremaOscuro);
+            dibujarPanel(ventana, fuente, panelEntra,   L"Entra",             Paleta::Hueco);
+            dibujarPanel(ventana, fuente, panelDesc,    L"Descarga",          Paleta::Hueco);
+
+            if (noCupo && relojLleno.getElapsedTime().asSeconds() < 3.f) {
+                dibujarLleno(ventana, fuente, gato, sf::FloatRect({30, 80}, {940, 110}),
+                 L"P" + std::to_wstring(pendiente.id) + L" - " +
+                 std::to_wstring(pendiente.tam) + L" KB - no cabe en memoria");
+            } else {
+                dibujarMemoria(ventana, fuente, cfg.memoriaKB);
             }
 
-            dibujarTexto(ventana, fuente, L"Memoria", 28, sf::Color::Black, 500, 80);
-            dibujarMemoria(ventana, fuente, cfg.memoriaKB);
+            dibujarTexto(ventana, fuente, L"0", 18, Paleta::Marino, 36, 205);
+            dibujarTexto(ventana, fuente, std::to_wstring(cfg.memoriaKB), 18, Paleta::Marino, 955, 205);
+
+            dibujarCola(ventana, fuente, panelRR);
+            dibujarEjecucion(ventana, fuente, panelEjec, hayEjec, enEjec, cuantoAntes, cuantoDespues);
+            dibujarEstadisticas(ventana, fuente, panelEjec, ciclo, terminados, ciclo > 0 ? sumaOcupacion / ciclo : 0.0, terminados > 0 ? (double)sumaAtencion / terminados : 0.0);                 
+            dibujarTarjeta(ventana, fuente, panelEntra, hayEntra, entro, L"Cuanto: " + std::to_wstring(entro.cuanto));
+            dibujarTarjeta(ventana, fuente, panelDesc, hayDesc, salio, L"memoria liberada");
+
             ventana.display();
             continue;
         }
-        
+
         dibujarTexto(ventana, fuente, L"Pregunta " + std::to_wstring(pregunta + 1) + L" de 5",
                      20, sf::Color::Black, 500, 60);
         dibujarTexto(ventana, fuente, titulos[pregunta], 32, sf::Color::Black, 500, 130);
@@ -245,6 +486,8 @@ int main() {
         }
 
         ventana.display();
+
+        
     }
-    //Pasé el if (Terminado) despues de ventana.clear(sf::Color::White);
+
 }
