@@ -5,44 +5,41 @@
 #include "graficos.h"
 #include "tipos.h"
 
-// Iconos pixel-art del panel (assets/img/). Si faltan, el panel se dibuja igual, sin iconos.
+
 struct Iconos {
     sf::Texture lleno, gato, puerta, basura;
     bool cargados = false;
 };
 bool cargarIconos(Iconos& iconos, const std::string& carpeta = "assets/img/");
 
-// Lo que el panel muestra y que no vive en tipos.h. La cola RR se lee directo con rrLista().
+
 struct DatosPanel {
     int ciclo = 0;
     int terminados = 0;
-    long long sumaAtencion = 0;       // suma de ciclos de atencion de los terminados
-    double ocupacionPromedio = 0.0;   // en %, ya promediada (sumaOcupacion / ciclo)
+    long long sumaAtencion = 0;       
+    double ocupacionPromedio = 0.0;   
 
-    bool hayEspera = false;           // true cuando colocarProceso devolvio false -> "LLENO!!"
-    Bloque enEspera{0, 0, 0, 0};      // el proceso que no cabe
+    bool hayEspera = false;           
+    Bloque enEspera{0, 0, 0, 0};      
 
-    bool hayEjecucion = false;        // proceso que atendio el turno RR de este ciclo
+    bool hayEjecucion = false;        
     Bloque enEjecucion{0, 0, 0, 0};
 
-    bool hayEntrada = false;          // proceso que acaba de entrar a memoria
+    bool hayEntrada = false;          
     Bloque entrada{0, 0, 0, 0};
 
-    bool hayDescarga = false;         // proceso que acaba de terminar y se descargo
+    bool hayDescarga = false;         
     Bloque descarga{0, 0, 0, 0};
 
     bool pausado = false;
-    int velMs = 1000;                 // ms que dura un ciclo
+    int velMs = 1000;                 
 };
 
-// Dibuja todo el panel dentro de "area" (recomendado: 945 x 767 px o mas).
+
 void dibujarPanel(sf::RenderTarget& t, const Fuentes& f, const Iconos& iconos,
                   const DatosPanel& d, sf::FloatRect area);
 
-// ---- Teclado ----
-// Espacio = pausa, + / flecha arriba = mas rapido, - / flecha abajo = mas lento, Esc o Enter = terminar.
-// Llamar con cada evento de pollEvent. Conviene ventana.setKeyRepeatEnabled(false) para que
-// mantener Espacio no alterne la pausa muchas veces.
+
 enum class AccionPanel { Ninguna, Pausa, MasRapido, MasLento, Terminar };
 AccionPanel accionDeEvento(const sf::Event& evento);
 
